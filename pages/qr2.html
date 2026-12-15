@@ -1,334 +1,355 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR Grid Generator</title>
+  <meta charset="UTF-8">
+  <title>QR Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-* { box-sizing: border-box; }
+  <style>
+    body {
+      font-family: system-ui, Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+    }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #0f172a;
-  color: white;
-  font-family: Arial, sans-serif;
-}
+    .box {
+      background: #020617;
+      padding: 20px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 0 20px rgba(0,0,0,.4);
+      text-align: center;
+    }
 
-.box {
-  width: 100%;
-  max-width: 410px;
-  padding: 22px;
-  background: #020617;
-  border-radius: 16px;
-  text-align: center;
-  box-shadow: 0 10px 30px #0005;
-}
+    h2 { margin-top: 0; margin-bottom: 12px; }
 
-h2 { margin: 0 0 20px; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
 
-label {
-  display: block;
-  text-align: left;
-  margin: 12px 0 6px;
-  font-size: 13px;
-  color: #cbd5e1;
-}
+    .row { display: flex; gap: 10px; text-align: left; }
+    .row > div { flex: 1; }
+    label { font-size: 12px; opacity: .7; display: block; margin-bottom: 4px; }
 
-input, select {
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 15px;
-  background: white;
-  color: #111827;
-}
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #22c55e;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 4px;
+    }
 
-button {
-  width: 100%;
-  padding: 13px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 9px;
-  background: #22c55e;
-  font-weight: bold;
-  font-size: 15px;
-  cursor: pointer;
-}
+    #downloadBtn {
+      background: #38bdf8;
+      display: none;
+    }
 
-button:disabled {
-  opacity: .5;
-  cursor: wait;
-}
+    #warn {
+      display: none;
+      background: #450a0a;
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      text-align: left;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    #warn.info {
+      background: #422006;
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
 
-#downloadBtn { background: #38bdf8; display: none; }
+    #qrwrap {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+    }
 
-#qrcode {
-  display: none;
-  width: fit-content;
-  max-width: 100%;
-  padding: 10px;
-  margin: 20px auto 10px;
-  background: white;
-  border-radius: 8px;
-}
+    #qrcanvas {
+      display: none;
+      image-rendering: pixelated;
+      background: white;
+    }
 
-#qrcode canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
+    #info {
+      font-size: 12px;
+      opacity: .7;
+      margin-top: 8px;
+      min-height: 14px;
+    }
 
-.info {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: #94a3b8;
-  overflow-wrap: anywhere;
-}
-
-.success { color: #4ade80; }
-.error { color: #f87171; }
-</style>
+    .hint {
+      font-size: 12px;
+      opacity: .6;
+      margin-top: 8px;
+    }
+  </style>
 </head>
 
 <body>
+  <div class="box">
+    <h2>QR Generator</h2>
 
-<div class="box">
+    <input id="text" placeholder="Masukin link / teks..." />
 
-  <h2>QR Grid Generator</h2>
+    <div class="row">
+      <div>
+        <label for="grid">Jumlah grid</label>
+        <select id="grid"></select>
+      </div>
+      <div>
+        <label for="ecc">Error correction</label>
+        <select id="ecc">
+          <option value="L" selected>L (7%) - dot paling gede</option>
+          <option value="M">M (15%)</option>
+          <option value="Q">Q (25%)</option>
+          <option value="H">H (30%)</option>
+        </select>
+      </div>
+    </div>
 
-  <label>Link / Teks</label>
-  <input id="text" placeholder="Masukkan teks atau URL...">
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <div style="flex:2">
+        <label style="display:flex; align-items:center; gap:8px; font-size:14px; opacity:1; margin:0; cursor:pointer;">
+          <input id="gridLines" type="checkbox" style="width:auto; margin:0;" checked>
+          Tampilkan garis kotak-kotak
+        </label>
+      </div>
+      <div style="flex:1">
+        <input id="lineColor" type="color" value="#ff0000" style="padding:2px; height:36px; margin:0;">
+      </div>
+    </div>
 
-  <label>Versi QR / Grid</label>
-  <select id="version">
-    <option value="0">Otomatis</option>
-  </select>
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <div style="flex:2; font-size:14px;">Warna background</div>
+      <div style="flex:1">
+        <input id="bgColor" type="color" value="#ffffff" style="padding:2px; height:36px; margin:0;">
+      </div>
+    </div>
 
-  <label>Ukuran Output</label>
-  <select id="size">
-    <option value="210">210 px</option>
-    <option value="300" selected>300 px</option>
-    <option value="400">400 px</option>
-    <option value="600">600 px</option>
-    <option value="1000">1000 px</option>
-  </select>
+    <button onclick="makeQR()">Generate QR</button>
+    <button id="downloadBtn" onclick="downloadQR()">Download QR</button>
 
-  <label>Error Correction</label>
-  <select id="error">
-    <option value="L">L - Rendah</option>
-    <option value="M" selected>M - Medium</option>
-    <option value="Q">Q - Tinggi</option>
-    <option value="H">H - Tertinggi</option>
-  </select>
+    <div id="warn"></div>
 
-  <button id="generateBtn" disabled onclick="makeQR()">
-    LOADING LIBRARY...
-  </button>
+    <div id="qrwrap"><canvas id="qrcanvas"></canvas></div>
+    <div id="info"></div>
 
-  <button id="downloadBtn" onclick="downloadQR()">
-    DOWNLOAD PNG
-  </button>
+    <div class="hint">QR GENERATOR</div>
+  </div>
 
-  <div id="qrcode"></div>
-  <div class="info" id="info">Memuat QR library...</div>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 
-</div>
+  <script>
+    // dukung UTF-8 (emoji, huruf non-latin)
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
 
-<script>
-// ===================================
-// LOAD LIBRARY DENGAN FALLBACK CDN
-// ===================================
+    const QUIET = 4; // quiet zone standar QR (modul)
 
-function loadScript(url) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = url;
+    // Isi dropdown: Auto + versi 1..40  (ukuran grid = 4*versi + 17)
+    const gridSel = document.getElementById("grid");
+    gridSel.innerHTML = '<option value="auto">Auto (paling kecil)</option>';
+    for (let v = 1; v <= 40; v++) {
+      const n = 4 * v + 17;
+      gridSel.innerHTML += `<option value="${v}">${n} x ${n}</option>`;
+    }
+    gridSel.value = "1"; // default 21x21 sesuai request
 
-    script.onload = () => {
-      if (window.QRCode &&
-          typeof window.QRCode.toCanvas === "function") {
-        resolve();
+    function build(text, version, ecc) {
+      const q = qrcode(version, ecc);
+      q.addData(text);
+      q.make(); // throw kalau data kepanjangan
+      return q;
+    }
+
+    // cari versi terkecil yang muat
+    function minVersion(text, ecc) {
+      for (let v = 1; v <= 40; v++) {
+        try { build(text, v, ecc); return v; } catch (e) {}
+      }
+      return null;
+    }
+
+    function showWarn(msg, soft) {
+      const w = document.getElementById("warn");
+      w.innerHTML = msg;
+      w.className = soft ? "info" : "";
+      w.style.display = "block";
+    }
+    function clearWarn() {
+      document.getElementById("warn").style.display = "none";
+    }
+
+    function makeQR() {
+      const val = document.getElementById("text").value.trim();
+      const ecc = document.getElementById("ecc").value;
+      const sel = gridSel.value;
+      const canvas = document.getElementById("qrcanvas");
+      const dl = document.getElementById("downloadBtn");
+      const info = document.getElementById("info");
+
+      clearWarn();
+      info.textContent = "";
+
+      if (!val) {
+        canvas.style.display = "none";
+        dl.style.display = "none";
+        return showWarn("Isi dulu teks / link-nya cok 😭");
+      }
+
+      const need = minVersion(val, ecc);
+      if (need === null) {
+        canvas.style.display = "none";
+        dl.style.display = "none";
+        return showWarn("⚠️ Teks kepanjangan, melebihi batas QR terbesar (177 x 177) di error correction " + ecc + ". Pendekin teks atau turunin error correction ke L.");
+      }
+
+      let version;
+      if (sel === "auto") {
+        version = need;
       } else {
-        script.remove();
-        reject(new Error("API QRCode tidak ditemukan"));
+        version = parseInt(sel, 10);
+        if (version < need) {
+          const want = 4 * version + 17, min = 4 * need + 17;
+          canvas.style.display = "none";
+          dl.style.display = "none";
+          return showWarn("⚠️ Gagal: teks gak muat di grid <b>" + want + " x " + want + "</b> (ECC " + ecc +
+            "). Minimal butuh <b>" + min + " x " + min + "</b>. Naikin grid, pendekin teks, atau turunin error correction.");
+        }
       }
-    };
 
-    script.onerror = () => {
-      script.remove();
-      reject(new Error("CDN gagal dimuat"));
-    };
-
-    document.head.appendChild(script);
-  });
-}
-
-async function initLibrary() {
-  const urls = [
-    "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
-    "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js"
-  ];
-
-  for (const url of urls) {
-    try {
-      await loadScript(url);
-
-      document.getElementById("generateBtn").disabled = false;
-      document.getElementById("generateBtn").textContent = "GENERATE QR";
-      document.getElementById("info").innerHTML =
-        '<span class="success">Library berhasil dimuat.</span>';
-
-      return;
-    } catch (error) {
-      console.warn("Gagal memuat:", url, error);
-    }
-  }
-
-  document.getElementById("info").innerHTML =
-    '<span class="error">Library gagal dimuat. Periksa koneksi internet atau akses CDN.</span>';
-
-  document.getElementById("generateBtn").textContent = "LIBRARY ERROR";
-}
-
-// ===================================
-// GENERATE DROPDOWN VERSI 1-40
-// ===================================
-
-const versionSelect = document.getElementById("version");
-
-for (let v = 1; v <= 40; v++) {
-  const grid = 17 + (v * 4);
-  const option = document.createElement("option");
-
-  option.value = v;
-  option.textContent = `V${v} - ${grid} × ${grid}`;
-
-  versionSelect.appendChild(option);
-}
-
-// ===================================
-// GENERATE QR
-// ===================================
-
-async function makeQR() {
-  if (!window.QRCode) {
-    alert("QR library belum berhasil dimuat.");
-    return;
-  }
-
-  const text = document.getElementById("text").value;
-  const version = Number(versionSelect.value);
-  const size = Number(document.getElementById("size").value);
-  const error = document.getElementById("error").value;
-
-  const box = document.getElementById("qrcode");
-  const info = document.getElementById("info");
-  const downloadBtn = document.getElementById("downloadBtn");
-  const generateBtn = document.getElementById("generateBtn");
-
-  if (!text.trim()) {
-    alert("Masukkan teks terlebih dahulu!");
-    return;
-  }
-
-  box.style.display = "none";
-  box.innerHTML = "";
-  downloadBtn.style.display = "none";
-
-  generateBtn.disabled = true;
-  generateBtn.textContent = "GENERATING...";
-
-  try {
-    const options = {
-      errorCorrectionLevel: error,
-      width: size,
-      margin: 4,
-      color: {
-        dark: "#000000",
-        light: "#ffffff"
+      let q;
+      try {
+        q = build(val, version, ecc);
+      } catch (e) {
+        canvas.style.display = "none";
+        dl.style.display = "none";
+        return showWarn("⚠️ Gagal bikin QR: " + (e && e.message ? e.message : "data gak muat di grid ini."));
       }
-    };
 
-    // Tentukan versi manual jika dipilih
-    if (version !== 0) {
-      options.version = version;
+      const n = q.getModuleCount();
+      const total = n + QUIET * 2;
+
+      // Tampilan: tiap modul = jumlah pixel LAYAR yang bulat, biar gak ada garis-garis
+      const dpr = window.devicePixelRatio || 1;
+      const deviceScale = Math.max(1, Math.ceil(280 * dpr / total));
+      canvas.width = canvas.height = total * deviceScale;
+      canvas.style.width = canvas.style.height = (total * deviceScale / dpr) + "px";
+      drawQR(canvas, q, n, deviceScale);
+      lastQR = { q, n };
+
+      canvas.style.display = "block";
+      dl.style.display = "block";
+      info.textContent = "Grid " + n + " x " + n + " | ECC " + ecc + " | minimal buat teks ini: " + (4 * need + 17) + " x " + (4 * need + 17);
+
+      // cek kontras background
+      const cr = contrastWithBlack();
+      if (cr < 3) {
+        showWarn("⚠️ Background terlalu gelap (kontras " + cr.toFixed(1) + ":1). QR kemungkinan besar GAK kebaca. Pakai warna lebih terang.");
+        return;
+      } else if (cr < 6) {
+        showWarn("ℹ️ Kontras background lumayan rendah (" + cr.toFixed(1) + ":1). Masih bisa kebaca di kamera bagus, tapi bisa gagal di cahaya jelek. Lebih terang lebih aman.", true);
+        return;
+      }
+
+      // grid yang terlalu rapat susah di-scan di layar kecil
+      if (n >= 61) {
+        showWarn("ℹ️ Grid " + n + " x " + n + " itu rapat banget, dot-nya kecil. Bisa susah di-scan kalau ukurannya kecil atau kualitas kamera jelek.", true);
+      }
     }
 
-    // Buat QR dan validasi kapasitas
-    const qrData = window.QRCode.create(text, options);
+    let lastQR = null;
 
-    // Render QR ke canvas
-    const canvas = document.createElement("canvas");
+    function drawQR(canvas, q, n, scale) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = document.getElementById("bgColor").value;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#000000";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (q.isDark(r, c)) {
+            ctx.fillRect((c + QUIET) * scale, (r + QUIET) * scale, scale, scale);
+          }
+        }
+      }
 
-    await window.QRCode.toCanvas(canvas, text, options);
+      // garis kotak-kotak per modul
+      if (document.getElementById("gridLines").checked && scale >= 3) {
+        const lw = Math.max(1, Math.round(scale * 0.1));
+        const off = Math.floor(lw / 2);
+        const start = QUIET * scale;
+        const len = n * scale;
+        ctx.fillStyle = document.getElementById("lineColor").value;
+        for (let i = 0; i <= n; i++) {
+          const p = start + i * scale - off;
+          ctx.fillRect(p, start - off, lw, len + lw); // vertikal
+          ctx.fillRect(start - off, p, len + lw, lw); // horizontal
+        }
+      }
+    }
 
-    box.appendChild(canvas);
-    box.style.display = "block";
+    // ganti opsi garis -> gambar ulang
+    function luminance(hex) {
+      const f = i => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5);
+    }
 
-    const actualVersion = qrData.version;
-    const grid = 17 + (actualVersion * 4);
+    // rasio kontras kotak hitam vs background (1 - 21)
+    function contrastWithBlack() {
+      return (luminance(document.getElementById("bgColor").value) + 0.05) / 0.05;
+    }
 
-    info.innerHTML = `
-      <span class="success">QR BERHASIL DIBUAT</span><br>
-      Versi: V${actualVersion}<br>
-      Grid: ${grid} × ${grid}<br>
-      Ukuran: ${size} × ${size} px<br>
-      Error Correction: ${error}
-    `;
+    ["gridLines", "lineColor", "bgColor"].forEach(id =>
+      document.getElementById(id).addEventListener("input", () => { if (lastQR) makeQR(); })
+    );
 
-    downloadBtn.style.display = "block";
+    function downloadQR() {
+      if (!lastQR) return alert("QR belum ada cok");
 
-  } catch (err) {
-    box.innerHTML = "";
-    box.style.display = "none";
+      // file download resolusi tinggi, tiap modul bulat
+      const { q, n } = lastQR;
+      const total = n + QUIET * 2;
+      const scale = Math.max(1, Math.ceil(1000 / total));
+      const big = document.createElement("canvas");
+      big.width = big.height = total * scale;
+      drawQR(big, q, n, scale);
 
-    info.innerHTML = `
-      <span class="error">GAGAL: ${err.message}</span>
-    `;
+      const a = document.createElement("a");
+      a.href = big.toDataURL("image/png");
+      a.download = "qr-create.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
 
-    console.error(err);
-
-  } finally {
-    generateBtn.disabled = false;
-    generateBtn.textContent = "GENERATE QR";
-  }
-}
-
-// ===================================
-// DOWNLOAD PNG
-// ===================================
-
-function downloadQR() {
-  const canvas = document.querySelector("#qrcode canvas");
-
-  if (!canvas) {
-    alert("QR belum dibuat!");
-    return;
-  }
-
-  const link = document.createElement("a");
-  link.download = "qr-grid.png";
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-}
-
-// ENTER UNTUK GENERATE
-document.getElementById("text").addEventListener("keydown", e => {
-  if (e.key === "Enter") makeQR();
-});
-
-// MULAI LOAD
-initLibrary();
-</script>
-
+    document.getElementById("text").addEventListener("keydown", e => {
+      if (e.key === "Enter") makeQR();
+    });
+  </script>
 </body>
 </html>
