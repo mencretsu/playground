@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Grid Generator</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #0f172a;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.box {
+  width: 100%;
+  max-width: 410px;
+  padding: 22px;
+  background: #020617;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 10px 30px #0005;
+}
+
+h2 { margin: 0 0 20px; }
+
+label {
+  display: block;
+  text-align: left;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 15px;
+  background: white;
+  color: #111827;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #22c55e;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+#downloadBtn { background: #38bdf8; display: none; }
+
+#qrcode {
+  display: none;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px;
+  margin: 20px auto 10px;
+  background: white;
+  border-radius: 8px;
+}
+
+#qrcode canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.info {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #94a3b8;
+  overflow-wrap: anywhere;
+}
+
+.success { color: #4ade80; }
+.error { color: #f87171; }
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+  <h2>QR Grid Generator</h2>
+
+  <label>Link / Teks</label>
+  <input id="text" placeholder="Masukkan teks atau URL...">
+
+  <label>Versi QR / Grid</label>
+  <select id="version">
+    <option value="0">Otomatis</option>
+  </select>
+
+  <label>Ukuran Output</label>
+  <select id="size">
+    <option value="210">210 px</option>
+    <option value="300" selected>300 px</option>
+    <option value="400">400 px</option>
+    <option value="600">600 px</option>
+    <option value="1000">1000 px</option>
+  </select>
+
+  <label>Error Correction</label>
+  <select id="error">
+    <option value="L">L - Rendah</option>
+    <option value="M" selected>M - Medium</option>
+    <option value="Q">Q - Tinggi</option>
+    <option value="H">H - Tertinggi</option>
+  </select>
+
+  <button id="generateBtn" disabled onclick="makeQR()">
+    LOADING LIBRARY...
+  </button>
+
+  <button id="downloadBtn" onclick="downloadQR()">
+    DOWNLOAD PNG
+  </button>
+
+  <div id="qrcode"></div>
+  <div class="info" id="info">Memuat QR library...</div>
+
+</div>
+
+<script>
+// ===================================
+// LOAD LIBRARY DENGAN FALLBACK CDN
+// ===================================
+
+function loadScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+
+    script.onload = () => {
+      if (window.QRCode &&
+          typeof window.QRCode.toCanvas === "function") {
+        resolve();
+      } else {
+        script.remove();
+        reject(new Error("API QRCode tidak ditemukan"));
+      }
+    };
+
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("CDN gagal dimuat"));
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
+async function initLibrary() {
+  const urls = [
+    "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
+    "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js"
+  ];
+
+  for (const url of urls) {
+    try {
+      await loadScript(url);
+
+      document.getElementById("generateBtn").disabled = false;
+      document.getElementById("generateBtn").textContent = "GENERATE QR";
+      document.getElementById("info").innerHTML =
+        '<span class="success">Library berhasil dimuat.</span>';
+
+      return;
+    } catch (error) {
+      console.warn("Gagal memuat:", url, error);
+    }
+  }
+
+  document.getElementById("info").innerHTML =
+    '<span class="error">Library gagal dimuat. Periksa koneksi internet atau akses CDN.</span>';
+
+  document.getElementById("generateBtn").textContent = "LIBRARY ERROR";
+}
+
+// ===================================
+// GENERATE DROPDOWN VERSI 1-40
+// ===================================
+
+const versionSelect = document.getElementById("version");
+
+for (let v = 1; v <= 40; v++) {
+  const grid = 17 + (v * 4);
+  const option = document.createElement("option");
+
+  option.value = v;
+  option.textContent = `V${v} - ${grid} × ${grid}`;
+
+  versionSelect.appendChild(option);
+}
+
+// ===================================
+// GENERATE QR
+// ===================================
+
+async function makeQR() {
+  if (!window.QRCode) {
+    alert("QR library belum berhasil dimuat.");
+    return;
+  }
+
+  const text = document.getElementById("text").value;
+  const version = Number(versionSelect.value);
+  const size = Number(document.getElementById("size").value);
+  const error = document.getElementById("error").value;
+
+  const box = document.getElementById("qrcode");
+  const info = document.getElementById("info");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const generateBtn = document.getElementById("generateBtn");
+
+  if (!text.trim()) {
+    alert("Masukkan teks terlebih dahulu!");
+    return;
+  }
+
+  box.style.display = "none";
+  box.innerHTML = "";
+  downloadBtn.style.display = "none";
+
+  generateBtn.disabled = true;
+  generateBtn.textContent = "GENERATING...";
+
+  try {
+    const options = {
+      errorCorrectionLevel: error,
+      width: size,
+      margin: 4,
+      color: {
+        dark: "#000000",
+        light: "#ffffff"
+      }
+    };
+
+    // Tentukan versi manual jika dipilih
+    if (version !== 0) {
+      options.version = version;
+    }
+
+    // Buat QR dan validasi kapasitas
+    const qrData = window.QRCode.create(text, options);
+
+    // Render QR ke canvas
+    const canvas = document.createElement("canvas");
+
+    await window.QRCode.toCanvas(canvas, text, options);
+
+    box.appendChild(canvas);
+    box.style.display = "block";
+
+    const actualVersion = qrData.version;
+    const grid = 17 + (actualVersion * 4);
+
+    info.innerHTML = `
+      <span class="success">QR BERHASIL DIBUAT</span><br>
+      Versi: V${actualVersion}<br>
+      Grid: ${grid} × ${grid}<br>
+      Ukuran: ${size} × ${size} px<br>
+      Error Correction: ${error}
+    `;
+
+    downloadBtn.style.display = "block";
+
+  } catch (err) {
+    box.innerHTML = "";
+    box.style.display = "none";
+
+    info.innerHTML = `
+      <span class="error">GAGAL: ${err.message}</span>
+    `;
+
+    console.error(err);
+
+  } finally {
+    generateBtn.disabled = false;
+    generateBtn.textContent = "GENERATE QR";
+  }
+}
+
+// ===================================
+// DOWNLOAD PNG
+// ===================================
+
+function downloadQR() {
+  const canvas = document.querySelector("#qrcode canvas");
+
+  if (!canvas) {
+    alert("QR belum dibuat!");
+    return;
+  }
+
+  const link = document.createElement("a");
+  link.download = "qr-grid.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+// ENTER UNTUK GENERATE
+document.getElementById("text").addEventListener("keydown", e => {
+  if (e.key === "Enter") makeQR();
+});
+
+// MULAI LOAD
+initLibrary();
+</script>
+
+</body>
+</html>
