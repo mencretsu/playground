@@ -1,0 +1,684 @@
+<!DOCTYPE html><html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>TRON TRC20 Bulk Wallet Generator</title><style>
+:root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #ef4444;
+    --accent-hover: #dc2626;
+    --border: #334155;
+    --success: #10b981;
+    --warning: #fbbf24;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.container {
+    width: 100%;
+    max-width: 850px;
+    background: var(--card);
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 25px rgba(0,0,0,.4);
+}
+
+h1 {
+    margin: 0 0 6px;
+    font-size: 1.4rem;
+    color: var(--accent);
+}
+
+.desc {
+    margin: 0 0 20px;
+    font-size: .9rem;
+    color: var(--muted);
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+label {
+    font-size: .85rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+input[type=number], select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: .95rem;
+    outline: none;
+}
+
+input[type=number] {
+    width: 140px;
+}
+
+select {
+    max-width: 100%;
+}
+
+button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: .95rem;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.btn-secondary {
+    background: #334155;
+    color: white;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #475569;
+}
+
+.btn-success {
+    background: var(--success);
+    color: #064e3b;
+}
+
+.action-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.btn-group {
+    display: flex;
+    gap: 8px;
+}
+
+textarea {
+    width: 100%;
+    height: 360px;
+    background: var(--bg);
+    color: #38bdf8;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: "Courier New", monospace;
+    font-size: .88rem;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+}
+
+.status {
+    font-size: .85rem;
+    color: var(--success);
+    font-weight: 600;
+}
+
+.progress-container {
+    width: 100%;
+    height: 7px;
+    background: var(--bg);
+    border-radius: 20px;
+    margin-bottom: 15px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    width: 0%;
+    height: 100%;
+    background: var(--success);
+    transition: width .15s;
+}
+
+.warning {
+    margin-top: 14px;
+    font-size: .8rem;
+    color: var(--warning);
+    background: rgba(251,191,36,.1);
+    padding: 12px;
+    border-radius: 6px;
+    border-left: 3px solid var(--warning);
+    line-height: 1.6;
+}
+
+@media(max-width:600px) {
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 16px;
+    }
+
+    .controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .input-group,
+    input[type=number],
+    select {
+        width: 100%;
+    }
+
+    .controls button {
+        width: 100%;
+    }
+
+    .action-bar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .btn-group {
+        width: 100%;
+    }
+
+    .btn-group button {
+        flex: 1;
+        padding: 10px 8px;
+    }
+}
+</style></head><body><div class="container"><h1>TRON (TRC20) Wallet Generator</h1>
+
+<p class="desc">
+    Generate TRON address dan private key secara massal.
+</p>
+
+<div class="controls">
+
+    <div class="input-group">
+        <label for="amount">Jumlah Wallet</label>
+        <input
+            type="number"
+            id="amount"
+            value="10"
+            min="1"
+            max="5000"
+        >
+    </div>
+
+    <div class="input-group">
+        <label for="format">Format Output</label>
+
+        <select id="format">
+            <option value="block">
+                Blok (Address & Private Key)
+            </option>
+
+            <option value="pipe">
+                Address|PrivateKey
+            </option>
+
+            <option value="csv">
+                CSV (Address,PrivateKey)
+            </option>
+
+            <option value="pk_only">
+                Private Key Saja
+            </option>
+
+            <option value="addr_only">
+                Address Saja
+            </option>
+        </select>
+    </div>
+
+    <button
+        class="btn-primary"
+        id="generateBtn"
+        disabled
+    >
+        Loading Library...
+    </button>
+
+</div>
+
+<div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="action-bar">
+
+    <span class="status" id="statusText">
+        Memuat TronWeb...
+    </span>
+
+    <div class="btn-group">
+
+        <button
+            class="btn-secondary"
+            id="copyBtn"
+        >
+            Copas Semua
+        </button>
+
+        <button
+            class="btn-success"
+            id="downloadBtn"
+        >
+            Download TXT
+        </button>
+
+    </div>
+
+</div>
+
+<textarea
+    id="output"
+    readonly
+    placeholder="Hasil wallet akan muncul di sini..."
+></textarea>
+
+<div class="warning">
+    <strong>Catatan Keamanan:</strong><br>
+    Private key memberikan kendali penuh atas wallet.
+    Jangan membagikannya kepada siapa pun.
+    Jangan menyimpan hasil dalam file TXT tanpa enkripsi.
+    Library dimuat melalui internet, sehingga generator ini
+    bukan lingkungan air-gapped atau offline yang terjamin.
+    Untuk menyimpan dana bernilai besar, gunakan proses
+    pembuatan wallet offline yang telah diaudit.
+</div>
+
+</div><script type="module">
+
+// ========================================
+// TRONWEB IMPORT
+// ========================================
+
+import { TronWeb } from
+"https://cdn.jsdelivr.net/npm/tronweb@6.5.2/+esm";
+
+
+// ========================================
+// VARIABLES
+// ========================================
+
+let generatedData = [];
+let isGenerating = false;
+
+const amountInput = document.getElementById("amount");
+const formatInput = document.getElementById("format");
+
+const generateBtn = document.getElementById("generateBtn");
+const copyBtn = document.getElementById("copyBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+
+const outputBox = document.getElementById("output");
+const statusText = document.getElementById("statusText");
+const progressBar = document.getElementById("progressBar");
+
+
+// ========================================
+// INITIALIZATION
+// ========================================
+
+try {
+
+    if (
+        !TronWeb ||
+        typeof TronWeb.createAccount !== "function"
+    ) {
+        throw new Error("API TronWeb tidak ditemukan.");
+    }
+
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Generate Wallet";
+
+    statusText.textContent = "TronWeb berhasil dimuat.";
+
+} catch (error) {
+
+    statusText.textContent =
+        "Library Error: " + error.message;
+
+    generateBtn.textContent = "Library Error";
+
+    console.error(error);
+}
+
+
+// ========================================
+// GENERATE WALLETS
+// ========================================
+
+generateBtn.addEventListener("click", generateWallets);
+
+async function generateWallets() {
+
+    if (isGenerating) return;
+
+    const count = Number(amountInput.value);
+
+    if (
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > 5000
+    ) {
+        alert("Masukkan jumlah wallet antara 1 sampai 5000.");
+        return;
+    }
+
+    isGenerating = true;
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = "Generating...";
+
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+
+    generatedData = [];
+
+    outputBox.value = "";
+    progressBar.style.width = "0%";
+
+    statusText.textContent =
+        "Memulai proses pembuatan wallet...";
+
+    try {
+
+        for (let i = 0; i < count; i++) {
+
+            // Generate account
+            const account = await TronWeb.createAccount();
+
+            // Validate account
+            if (
+                !account ||
+                !account.address ||
+                !account.address.base58 ||
+                !account.privateKey
+            ) {
+                throw new Error(
+                    "Data wallet tidak valid pada nomor " + (i + 1)
+                );
+            }
+
+            generatedData.push({
+
+                address: account.address.base58,
+
+                privateKey: account.privateKey
+
+            });
+
+            // Update progress
+            const progress = ((i + 1) / count) * 100;
+
+            progressBar.style.width = progress + "%";
+
+            statusText.textContent =
+                `Generating ${i + 1} / ${count}`;
+
+            // Render in batches to keep UI responsive
+            if ((i + 1) % 10 === 0 || i === count - 1) {
+
+                renderOutput();
+
+                await new Promise(resolve =>
+                    setTimeout(resolve, 0)
+                );
+
+            }
+
+        }
+
+        statusText.textContent =
+            `Berhasil! ${generatedData.length} wallet dibuat.`;
+
+    } catch (error) {
+
+        console.error("Wallet generation error:", error);
+
+        statusText.textContent =
+            "Gagal: " + error.message;
+
+        alert(
+            "Terjadi kesalahan saat generate wallet:\n" +
+            error.message
+        );
+
+    } finally {
+
+        isGenerating = false;
+
+        generateBtn.disabled = false;
+        generateBtn.textContent = "Generate Wallet";
+
+        copyBtn.disabled = generatedData.length === 0;
+        downloadBtn.disabled = generatedData.length === 0;
+
+    }
+
+}
+
+
+// ========================================
+// RENDER OUTPUT
+// ========================================
+
+function renderOutput() {
+
+    if (generatedData.length === 0) return;
+
+    const format = formatInput.value;
+
+    let lines = [];
+
+    switch (format) {
+
+        case "block":
+
+            lines = generatedData.map((w, i) => {
+
+                return (
+                    `[${i + 1}]\n` +
+                    `Address     : ${w.address}\n` +
+                    `Private Key : ${w.privateKey}\n` +
+                    `----------------------------------------`
+                );
+
+            });
+
+            break;
+
+
+        case "pipe":
+
+            lines = generatedData.map(w =>
+                `${w.address}|${w.privateKey}`
+            );
+
+            break;
+
+
+        case "csv":
+
+            lines = [
+                "Address,PrivateKey",
+
+                ...generatedData.map(w =>
+                    `${w.address},${w.privateKey}`
+                )
+            ];
+
+            break;
+
+
+        case "pk_only":
+
+            lines = generatedData.map(w =>
+                w.privateKey
+            );
+
+            break;
+
+
+        case "addr_only":
+
+            lines = generatedData.map(w =>
+                w.address
+            );
+
+            break;
+
+    }
+
+    outputBox.value = lines.join("\n");
+
+}
+
+
+// ========================================
+// FORMAT CHANGE
+// ========================================
+
+formatInput.addEventListener("change", () => {
+
+    renderOutput();
+
+});
+
+
+// ========================================
+// COPY OUTPUT
+// ========================================
+
+copyBtn.addEventListener("click", async () => {
+
+    if (!outputBox.value) {
+
+        alert("Belum ada wallet yang di-generate.");
+
+        return;
+
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(
+            outputBox.value
+        );
+
+        statusText.textContent =
+            "Berhasil disalin ke clipboard!";
+
+    } catch (error) {
+
+        outputBox.focus();
+        outputBox.select();
+
+        const copied = document.execCommand("copy");
+
+        statusText.textContent = copied
+            ? "Berhasil disalin!"
+            : "Gagal menyalin. Silakan copy manual.";
+
+    }
+
+});
+
+
+// ========================================
+// DOWNLOAD TXT
+// ========================================
+
+downloadBtn.addEventListener("click", () => {
+
+    if (!outputBox.value) {
+
+        alert("Belum ada wallet yang di-generate.");
+
+        return;
+
+    }
+
+    const content = outputBox.value;
+
+    const blob = new Blob(
+        [content],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    const timestamp = new Date()
+        .toISOString()
+        .slice(0, 19)
+        .replace(/[:T]/g, "-");
+
+    a.href = url;
+
+    a.download =
+        `tron-wallets-${generatedData.length}-${timestamp}.txt`;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    document.body.removeChild(a);
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+
+    statusText.textContent =
+        "File TXT berhasil dibuat.";
+
+});
+
+</script></body>
+</html>
